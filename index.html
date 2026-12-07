@@ -1,0 +1,470 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>프리퀀시 스튜디오 · 좌우 주파수 · 피아노 · 드럼</title>
+<meta name="description" content="좌우 주파수 생성기(바이노럴 비트), 피아노, 드럼, 랜덤 악기를 한 화면에서. 명상·집중 프리셋과 수면 타이머.">
+<meta name="theme-color" content="#0B0D12">
+<meta name="color-scheme" content="dark">
+<link rel="manifest" href="./manifest.json">
+<link rel="icon" href="./icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="프리퀀시">
+<link rel="stylesheet" href="./css/styles.css">
+</head>
+<body>
+
+<a class="skip-link" href="#main">본문으로 건너뛰기</a>
+
+<header class="topbar">
+  <div class="brand">
+    <span class="brand-mark" aria-hidden="true">
+      <svg viewBox="0 0 32 32" width="26" height="26" fill="none" stroke-linecap="round">
+        <path d="M3 16c2.2-6 4.4-6 6.6 0s4.4 6 6.6 0 4.4-6 6.6 0 4.4 6 6.6 0" stroke="#42E8C4" stroke-width="2.1"/>
+        <path d="M3 22.5c2.2-3 4.4-3 6.6 0s4.4 3 6.6 0 4.4-3 6.6 0 4.4 3 6.6 0" stroke="#9B8CFF" stroke-width="1.6" opacity=".85"/>
+      </svg>
+    </span>
+    <span class="brand-text">
+      <span class="brand-name">프리퀀시 스튜디오</span>
+      <span class="brand-sub">FREQ STUDIO</span>
+    </span>
+  </div>
+
+  <div class="topbar-actions">
+    <button type="button" id="btnPresets" class="icon-btn" aria-label="내 프리셋 열기" title="내 프리셋">
+      <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M6 4h9l5 5v11a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1Z"/>
+        <path d="M14 4v5h5"/><path d="M9 14h6M9 17.5h4"/>
+      </svg>
+    </button>
+    <button type="button" id="btnTransport" class="transport" aria-pressed="false">
+      <span class="transport-dot" aria-hidden="true"></span>
+      <span class="transport-label" id="transportLabel">재생</span>
+    </button>
+  </div>
+</header>
+
+<nav class="modebar" aria-label="모드 선택">
+  <div class="mode-switch" id="modeSwitch">
+    <span class="mode-indicator" id="modeIndicator" aria-hidden="true"></span>
+    <button type="button" class="mode-tab is-active" id="tabAmbient" data-mode="ambient" aria-selected="true" role="tab">
+      <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true">
+        <path d="M20 14.5A8.2 8.2 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.5Z"/>
+      </svg>
+      <span>명상·집중</span>
+    </button>
+    <button type="button" class="mode-tab" id="tabStudio" data-mode="studio" aria-selected="false" role="tab">
+      <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true">
+        <path d="M4 7h10M18 7h2M4 12h2M10 12h10M4 17h12M20 17h0"/>
+        <circle cx="16" cy="7" r="2"/><circle cx="8" cy="12" r="2"/><circle cx="18" cy="17" r="2"/>
+      </svg>
+      <span>스튜디오</span>
+    </button>
+  </div>
+</nav>
+
+<div class="audio-hint" id="audioHint" role="status">
+  <span class="audio-hint-dot" aria-hidden="true"></span>
+  <span>재생을 누르면 소리가 시작돼요 · 이어폰으로 들으면 좌우 주파수가 분리됩니다</span>
+  <button type="button" class="audio-hint-close" id="audioHintClose" aria-label="안내 닫기">✕</button>
+</div>
+
+<main id="main">
+
+  <!-- ================= 명상·집중 ================= -->
+  <section class="panel" id="panelAmbient" role="tabpanel" aria-labelledby="tabAmbient" data-panel="ambient">
+
+    <article class="card scene" id="sceneCard">
+      <div class="scene-top">
+        <div class="scene-info">
+          <span class="eyebrow" id="sceneEyebrow"><span class="eyebrow-dot"></span><span id="sceneStatus">대기 중</span></span>
+          <h1 class="scene-title" id="sceneTitle">집중 알파</h1>
+          <p class="scene-sub" id="sceneSub">10.0 Hz · 알파파 · 랜덤 피아노와 로파이 그루브</p>
+        </div>
+        <div class="orb-wrap" id="orbWrap" aria-hidden="true">
+          <div class="orb" id="orb"></div>
+          <span class="orb-ring"></span>
+          <span class="orb-ring ring-2"></span>
+        </div>
+      </div>
+
+      <div class="scene-stats">
+        <div class="stat stat-l">
+          <span class="stat-k">좌 L</span>
+          <span class="stat-v"><strong id="ambL">200.0</strong><em>Hz</em></span>
+        </div>
+        <div class="stat stat-r">
+          <span class="stat-k">우 R</span>
+          <span class="stat-v"><strong id="ambR">210.0</strong><em>Hz</em></span>
+        </div>
+        <div class="stat stat-beat">
+          <span class="stat-k">차이</span>
+          <span class="stat-v"><strong id="ambBeat">10.0</strong><em>Hz</em></span>
+          <span class="stat-band" id="ambBand">알파파</span>
+        </div>
+      </div>
+
+      <div class="hero-scope"><canvas id="ambientScope" aria-hidden="true"></canvas></div>
+
+      <div class="scene-actions">
+        <button type="button" class="btn btn-primary" id="ambientPlay">
+          <svg viewBox="0 0 24 24" width="17" height="17" fill="currentColor" aria-hidden="true" id="ambientPlayIcon"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10-6.5a1 1 0 0 0 0-1.72l-10-6.5A1 1 0 0 0 8 5.5Z"/></svg>
+          <span id="ambientPlayLabel">시작하기</span>
+        </button>
+        <span class="scene-timer" id="sceneTimer" hidden>60분 후 정지</span>
+      </div>
+    </article>
+
+    <div class="ambient-cols">
+    <div class="ambient-col">
+    <div class="section-head">
+      <h2>프리셋</h2>
+      <span class="hint">탭하면 바로 재생</span>
+    </div>
+    <div class="preset-grid" id="presetGrid" role="group" aria-label="명상·집중 프리셋"></div>
+    </div>
+    <div class="ambient-col">
+
+    <div class="card timer-card">
+      <div class="card-head">
+        <h2 class="card-title">수면 타이머</h2>
+        <span class="card-meta" id="timerMeta">꺼짐</span>
+      </div>
+      <div class="chips chips-4" id="timerChips" role="group" aria-label="수면 타이머 시간">
+        <button type="button" class="chip" data-min="15">15분</button>
+        <button type="button" class="chip" data-min="30">30분</button>
+        <button type="button" class="chip" data-min="60">60분</button>
+        <button type="button" class="chip is-on" data-min="0">끄기</button>
+      </div>
+      <div class="timer-track" aria-hidden="true"><span class="timer-fill" id="timerFill"></span></div>
+    </div>
+
+    <div class="card mix-card">
+      <div class="card-head">
+        <h2 class="card-title">사운드 레이어</h2>
+        <span class="card-meta">켜고 끄기</span>
+      </div>
+      <ul class="layer-list" id="ambientLayers"></ul>
+      <div class="slider-row">
+        <div class="slider-row-head"><label for="ambMaster">마스터 볼륨</label><output id="ambMasterOut">85%</output></div>
+        <input type="range" id="ambMaster" class="range" min="0" max="100" step="1" value="85" aria-label="마스터 볼륨">
+      </div>
+      <div class="slider-row">
+        <div class="slider-row-head"><label for="ambDensity">연주 밀도</label><output id="ambDensityOut">보통</output></div>
+        <input type="range" id="ambDensity" class="range" min="0" max="100" step="1" value="45" aria-label="랜덤 연주 밀도">
+      </div>
+    </div>
+    </div>
+    </div>
+
+    <p class="footnote">바이노럴 비트는 좌우에 다른 주파수를 보내 귀로 차이를 느끼게 합니다. 이어폰이나 헤드폰에서 가장 잘 들립니다.</p>
+  </section>
+
+  <!-- ================= 스튜디오 ================= -->
+  <section class="panel" id="panelStudio" role="tabpanel" aria-labelledby="tabStudio" data-panel="studio" hidden>
+
+    <div class="studio-cols">
+    <div class="studio-col">
+    <!-- 좌우 주파수 -->
+    <article class="card">
+      <div class="card-head">
+        <h2 class="card-title">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M3 12c1.8-4.5 3.6-4.5 5.4 0s3.6 4.5 5.4 0 3.6-4.5 5.4 0"/></svg>
+          좌/우 주파수
+        </h2>
+        <button type="button" class="switch-btn" id="syncToggle" aria-pressed="false">
+          <span class="switch-track" aria-hidden="true"><span class="switch-knob"></span></span>
+          <span class="switch-text" id="syncText">좌우 같은 주파수</span>
+        </button>
+      </div>
+
+      <div class="freq-block" id="freqBlockL">
+        <div class="freq-head">
+          <span class="ch-tag ch-l">L</span>
+          <span class="ch-name">왼쪽 귀</span>
+          <span class="freq-input-wrap">
+            <input type="number" id="freqL" class="freq-input" value="200" min="20" max="20000" step="0.1" inputmode="decimal" aria-label="왼쪽 주파수 (Hz)">
+            <span class="unit">Hz</span>
+          </span>
+        </div>
+        <input type="range" id="sliderL" class="range range-l" min="0" max="1000" step="1" value="503" aria-label="왼쪽 주파수 슬라이더">
+        <div class="range-scale"><span>20</span><span>100</span><span>500</span><span>2k</span></div>
+      </div>
+
+      <div class="freq-block" id="freqBlockR">
+        <div class="freq-head">
+          <span class="ch-tag ch-r">R</span>
+          <span class="ch-name">오른쪽 귀</span>
+          <span class="freq-input-wrap">
+            <input type="number" id="freqR" class="freq-input" value="210" min="20" max="20000" step="0.1" inputmode="decimal" aria-label="오른쪽 주파수 (Hz)">
+            <span class="unit">Hz</span>
+          </span>
+        </div>
+        <input type="range" id="sliderR" class="range range-r" min="0" max="1000" step="1" value="510" aria-label="오른쪽 주파수 슬라이더">
+        <div class="range-scale"><span>20</span><span>100</span><span>500</span><span>2k</span></div>
+      </div>
+
+      <div class="beat-readout" id="beatReadout">
+        <div class="beat-main">
+          <span class="beat-k">비트 차이</span>
+          <span class="beat-v"><strong id="beatValue">10.0</strong><span>Hz</span></span>
+        </div>
+        <div class="beat-side">
+          <span class="band-pill" id="beatBand">알파파</span>
+          <span class="beat-carrier">캐리어 <b id="carrierValue">205.0</b> Hz</span>
+        </div>
+        <p class="beat-desc" id="beatDesc">집중과 이완의 경계 · 공부와 작업에 알맞은 비트</p>
+      </div>
+
+        <div class="field">
+          <span class="field-label">파형</span>
+          <div class="seg seg-4" id="waveGroup" role="group" aria-label="파형 선택">
+            <button type="button" class="seg-btn is-active" data-wave="sine">사인</button>
+            <button type="button" class="seg-btn" data-wave="triangle">삼각</button>
+            <button type="button" class="seg-btn" data-wave="square">사각</button>
+            <button type="button" class="seg-btn" data-wave="sawtooth">톱니</button>
+          </div>
+        </div>
+        <div class="field">
+          <span class="field-label">빠른 비트</span>
+          <div class="chips chips-5" id="beatChips" role="group" aria-label="빠른 비트 설정">
+            <button type="button" class="chip chip-sm" data-beat="2">델타 2</button>
+            <button type="button" class="chip chip-sm" data-beat="6">세타 6</button>
+            <button type="button" class="chip chip-sm" data-beat="10">알파 10</button>
+            <button type="button" class="chip chip-sm" data-beat="18">베타 18</button>
+            <button type="button" class="chip chip-sm" data-beat="40">감마 40</button>
+          </div>
+        </div>
+
+      <div class="slider-row">
+        <div class="slider-row-head">
+          <label for="volL"><span class="ch-tag ch-l">L</span> 왼쪽 볼륨</label>
+          <output id="volLOut">70%</output>
+        </div>
+        <input type="range" id="volL" class="range range-l" min="0" max="100" step="1" value="70" aria-label="왼쪽 볼륨">
+      </div>
+      <div class="slider-row">
+        <div class="slider-row-head">
+          <label for="volR"><span class="ch-tag ch-r">R</span> 오른쪽 볼륨</label>
+          <output id="volROut">70%</output>
+        </div>
+        <input type="range" id="volR" class="range range-r" min="0" max="100" step="1" value="70" aria-label="오른쪽 볼륨">
+      </div>
+    </article>
+
+    <!-- 피아노 -->
+    <article class="card">
+      <div class="card-head">
+        <h2 class="card-title">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M4 5h16v14H4z"/><path d="M8 5v9M12 5v9M16 5v9"/><path d="M8 14h8"/></svg>
+          피아노
+        </h2>
+        <button type="button" class="switch-btn" id="arpToggle" aria-pressed="false">
+          <span class="switch-track" aria-hidden="true"><span class="switch-knob"></span></span>
+          <span class="switch-text">자동 아르페지오</span>
+        </button>
+      </div>
+
+      <div class="piano-head">
+        <div class="octave-ctl">
+          <button type="button" class="step-btn" id="octDown" aria-label="옥타브 내리기">−</button>
+          <span class="octave-label">옥타브 <b id="octLabel">4</b></span>
+          <button type="button" class="step-btn" id="octUp" aria-label="옥타브 올리기">+</button>
+        </div>
+        <span class="piano-hint">건반을 눌러 연주하세요</span>
+      </div>
+
+      <div class="keyboard" id="keyboard" role="group" aria-label="피아노 건반">
+        <div class="keys-white" id="keysWhite"></div>
+        <div class="keys-black" id="keysBlack"></div>
+      </div>
+
+      <div class="arp-panel" id="arpPanel" hidden>
+        <div class="field-grid">
+          <div class="field">
+            <span class="field-label">코드 진행</span>
+            <select id="arpProg" class="select" aria-label="코드 진행">
+              <option value="amFcg">Am → F → C → G</option>
+              <option value="cGamF">C → G → Am → F</option>
+              <option value="dmBbFC">Dm → B♭ → F → C</option>
+              <option value="amOnly">Am 고정</option>
+            </select>
+          </div>
+          <div class="field">
+            <span class="field-label">패턴</span>
+            <select id="arpPattern" class="select" aria-label="아르페지오 패턴">
+              <option value="up">상행</option>
+              <option value="down">하행</option>
+              <option value="updown">왕복</option>
+              <option value="random">랜덤</option>
+            </select>
+          </div>
+        </div>
+        <div class="field">
+          <span class="field-label">속도</span>
+          <div class="seg seg-4" id="arpRateGroup" role="group" aria-label="아르페지오 속도">
+            <button type="button" class="seg-btn" data-rate="4">느리게</button>
+            <button type="button" class="seg-btn is-active" data-rate="8">8분</button>
+            <button type="button" class="seg-btn" data-rate="16">16분</button>
+            <button type="button" class="seg-btn" data-rate="3">트리플</button>
+          </div>
+        </div>
+        <div class="slider-row">
+          <div class="slider-row-head"><label for="arpVol">아르페지오 볼륨</label><output id="arpVolOut">65%</output></div>
+          <input type="range" id="arpVol" class="range" min="0" max="100" step="1" value="65" aria-label="아르페지오 볼륨">
+        </div>
+      </div>
+
+      <div class="slider-row">
+        <div class="slider-row-head"><label for="pianoVol">피아노 볼륨</label><output id="pianoVolOut">80%</output></div>
+        <input type="range" id="pianoVol" class="range" min="0" max="100" step="1" value="80" aria-label="피아노 볼륨">
+      </div>
+    </article>
+    </div>
+    <div class="studio-col">
+
+    <!-- 드럼 -->
+    <article class="card">
+      <div class="card-head">
+        <h2 class="card-title">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><ellipse cx="12" cy="7" rx="7.5" ry="3"/><path d="M4.5 7v10c0 1.66 3.36 3 7.5 3s7.5-1.34 7.5-3V7"/><path d="M4.5 12c0 1.66 3.36 3 7.5 3s7.5-1.34 7.5-3"/></svg>
+          드럼
+        </h2>
+        <span class="card-meta" id="drumMeta">로파이 · 76 BPM</span>
+      </div>
+
+      <div class="chips chips-wrap" id="drumPatternChips" role="group" aria-label="드럼 패턴">
+        <button type="button" class="chip" data-pattern="ambient">앰비언트</button>
+        <button type="button" class="chip is-on" data-pattern="lofi">로파이</button>
+        <button type="button" class="chip" data-pattern="four">4/4</button>
+        <button type="button" class="chip" data-pattern="house">하우스</button>
+        <button type="button" class="chip" data-pattern="off">끄기</button>
+      </div>
+
+      <div class="slider-row">
+        <div class="slider-row-head"><label for="bpm">템포</label><output id="bpmOut">76 BPM</output></div>
+        <input type="range" id="bpm" class="range range-amber" min="50" max="160" step="1" value="76" aria-label="템포 (BPM)">
+      </div>
+
+      <div class="seq" id="seq" aria-label="16스텝 드럼 시퀀서">
+        <div class="seq-ruler" id="seqRuler" aria-hidden="true"></div>
+        <div class="seq-rows" id="seqRows"></div>
+      </div>
+
+      <div class="slider-row">
+        <div class="slider-row-head"><label for="drumVol">드럼 볼륨</label><output id="drumVolOut">60%</output></div>
+        <input type="range" id="drumVol" class="range range-amber" min="0" max="100" step="1" value="60" aria-label="드럼 볼륨">
+      </div>
+      <p class="tiny-note">스텝을 눌러 비트를 직접 만들 수 있어요. 4·8·12·16번째 칸이 한 마디의 기준입니다.</p>
+    </article>
+
+    <!-- 랜덤 악기 -->
+    <article class="card">
+      <div class="card-head">
+        <h2 class="card-title">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M16 4h4v4"/><path d="M20 4 13 11"/><path d="M16 20h4v-4"/><path d="M20 20 4 4"/><path d="M4 20h3"/></svg>
+          랜덤 악기
+        </h2>
+        <button type="button" class="switch-btn" id="randomToggle" aria-pressed="false">
+          <span class="switch-track" aria-hidden="true"><span class="switch-knob"></span></span>
+          <span class="switch-text">자동 연주</span>
+        </button>
+      </div>
+
+      <div class="chips chips-wrap" id="instChips" role="group" aria-label="랜덤 악기 선택">
+        <button type="button" class="chip chip-inst is-on" data-inst="piano">피아노</button>
+        <button type="button" class="chip chip-inst is-on" data-inst="bell">벨·마림바</button>
+        <button type="button" class="chip chip-inst is-on" data-inst="pad">따뜻한 패드</button>
+        <button type="button" class="chip chip-inst" data-inst="bass">딥 베이스</button>
+        <button type="button" class="chip chip-inst" data-inst="pluck">신스 플럭</button>
+      </div>
+
+      <div class="field">
+        <span class="field-label">랜덤 방식</span>
+        <div class="seg seg-2" id="randomModeGroup" role="group" aria-label="랜덤 방식">
+          <button type="button" class="seg-btn is-active" data-rmode="scale">듣기 좋은 음계</button>
+          <button type="button" class="seg-btn" data-rmode="random">완전 랜덤 음</button>
+        </div>
+      </div>
+
+      <div class="field" id="scaleField">
+        <span class="field-label">음계</span>
+        <div class="chips" id="scaleChips" role="group" aria-label="음계 선택">
+          <button type="button" class="chip chip-sm is-on" data-scale="pentatonic">펜타토닉</button>
+          <button type="button" class="chip chip-sm" data-scale="major">메이저</button>
+          <button type="button" class="chip chip-sm" data-scale="minor">마이너</button>
+          <button type="button" class="chip chip-sm" data-scale="lydian">리디안</button>
+        </div>
+      </div>
+
+      <div class="slider-row">
+        <div class="slider-row-head"><label for="density">밀도</label><output id="densityOut">보통</output></div>
+        <input type="range" id="density" class="range" min="0" max="100" step="1" value="45" aria-label="랜덤 연주 밀도">
+      </div>
+      <div class="slider-row">
+        <div class="slider-row-head"><label for="randomVol">랜덤 악기 볼륨</label><output id="randomVolOut">60%</output></div>
+        <input type="range" id="randomVol" class="range" min="0" max="100" step="1" value="60" aria-label="랜덤 악기 볼륨">
+      </div>
+      <div class="now-playing" id="randomStatus"><span class="np-dot"></span><span id="randomStatusText">자동 연주가 꺼져 있어요</span></div>
+    </article>
+
+    <!-- 스코프 -->
+    <article class="card">
+      <div class="card-head">
+        <h2 class="card-title">오실로스코프</h2>
+        <span class="card-meta" id="scopeMeta">L · R 스테레오</span>
+      </div>
+      <div class="scope-wrap">
+        <canvas id="scope" aria-hidden="true"></canvas>
+      </div>
+      <div class="meters">
+        <div class="meter"><span class="meter-k ch-l">L</span><span class="meter-track"><span class="meter-fill fill-l" id="meterL"></span></span></div>
+        <div class="meter"><span class="meter-k ch-r">R</span><span class="meter-track"><span class="meter-fill fill-r" id="meterR"></span></span></div>
+      </div>
+    </article>
+    </div>
+    </div>
+
+    <div class="slider-row master-row">
+      <div class="slider-row-head"><label for="masterStudio">마스터 볼륨</label><output id="masterStudioOut">85%</output></div>
+      <input type="range" id="masterStudio" class="range" min="0" max="100" step="1" value="85" aria-label="마스터 볼륨">
+    </div>
+    <p class="footnote">모든 소리는 브라우저에서 실시간 합성됩니다 · 오디오 파일을 내려받지 않습니다</p>
+  </section>
+</main>
+
+<!-- 프리셋 시트 -->
+<div class="sheet" id="presetSheet" hidden>
+  <div class="sheet-backdrop" id="sheetBackdrop"></div>
+  <div class="sheet-panel" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
+    <div class="sheet-head">
+      <h2 id="sheetTitle">내 프리셋</h2>
+      <button type="button" class="icon-btn" id="sheetClose" aria-label="닫기">✕</button>
+    </div>
+    <p class="sheet-desc">지금 설정한 소리를 이름으로 저장하고 언제든 불러오세요.</p>
+    <div class="save-row">
+      <input type="text" id="presetName" class="text-input" maxlength="24" placeholder="예: 밤의 집중" aria-label="프리셋 이름">
+      <button type="button" class="btn btn-primary btn-sm" id="presetSave">저장</button>
+    </div>
+    <p class="sheet-status" id="sheetStatus" hidden></p>
+    <ul class="preset-list" id="presetList"></ul>
+    <p class="sheet-empty" id="presetEmpty">저장된 프리셋이 없어요. 위에 이름을 적고 저장해 보세요.</p>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script src="./js/core.js"></script>
+<script src="./js/audio.js"></script>
+<script src="./js/osc.js"></script>
+<script src="./js/piano.js"></script>
+<script src="./js/drums.js"></script>
+<script src="./js/random.js"></script>
+<script src="./js/viz.js"></script>
+<script src="./js/app.js"></script>
+</body>
+</html>

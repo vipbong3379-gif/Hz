@@ -1,0 +1,58 @@
+{
+  "id": "./",
+  "name": "프리퀀시 스튜디오 — 좌우 주파수 · 피아노 · 드럼",
+  "short_name": "프리퀀시 스튜디오",
+  "description": "좌우 독립 주파수(바이노럴 비트) 생성기와 피아노, 드럼 시퀀서, 랜덤 악기를 한 화면에서. 명상·집중 프리셋과 수면 타이머.",
+  "lang": "ko",
+  "dir": "ltr",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
+  "orientation": "any",
+  "background_color": "#0B0D12",
+  "theme_color": "#0B0D12",
+  "categories": ["music", "health", "lifestyle", "productivity"],
+  "icons": [
+    {
+      "src": "./icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icons/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "./icons/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "명상·집중 시작",
+      "short_name": "명상",
+      "url": "./?mode=ambient",
+      "description": "프리셋으로 바로 시작하기",
+      "icons": [{ "src": "./icons/icon-192.png", "sizes": "192x192" }]
+    },
+    {
+      "name": "스튜디오 열기",
+      "short_name": "스튜디오",
+      "url": "./?mode=studio",
+      "description": "좌우 주파수와 악기 직접 조절",
+      "icons": [{ "src": "./icons/icon-192.png", "sizes": "192x192" }]
+    }
+  ]
+}
