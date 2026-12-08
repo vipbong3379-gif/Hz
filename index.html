@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>프리퀀시 스튜디오 · 좌우 주파수 · 피아노 · 드럼</title>
-<meta name="description" content="좌우 주파수 생성기(바이노럴 비트), 피아노, 드럼, 랜덤 악기를 한 화면에서. 명상·집중 프리셋과 수면 타이머.">
+<title>프리퀀시 스튜디오 · 좌우 주파수 · 악기 20종 · 피아노 · 드럼</title>
+<meta name="description" content="좌우 주파수 생성기(바이노럴 비트), 피아노, 드럼, 20가지 랜덤 악기를 한 화면에서. 싱잉볼·핸드팬·징·장구·가야금·대금·바이올린·첼로·색소폰까지 브라우저에서 실시간 합성. 명상·집중 프리셋과 수면 타이머.">
 <meta name="theme-color" content="#0B0D12">
 <meta name="color-scheme" content="dark">
 <link rel="manifest" href="./manifest.json">
@@ -149,6 +149,17 @@
         <span class="card-meta">켜고 끄기</span>
       </div>
       <ul class="layer-list" id="ambientLayers"></ul>
+
+      <div class="inst-block">
+        <button type="button" class="inst-block-head" id="ambInstToggle" aria-expanded="false" aria-controls="ambPick">
+          <span class="inst-block-title">악기 고르기</span>
+          <span class="inst-block-right">
+            <span class="inst-block-count" id="ambInstCount">3/20</span>
+            <span class="inst-caret" aria-hidden="true">▾</span>
+          </span>
+        </button>
+        <div class="inst-picker" id="ambPick" role="group" aria-label="사운드 레이어 악기 선택" hidden></div>
+      </div>
       <div class="slider-row">
         <div class="slider-row-head"><label for="ambMaster">마스터 볼륨</label><output id="ambMasterOut">85%</output></div>
         <input type="range" id="ambMaster" class="range" min="0" max="100" step="1" value="85" aria-label="마스터 볼륨">
@@ -375,13 +386,7 @@
         </button>
       </div>
 
-      <div class="chips chips-wrap" id="instChips" role="group" aria-label="랜덤 악기 선택">
-        <button type="button" class="chip chip-inst is-on" data-inst="piano">피아노</button>
-        <button type="button" class="chip chip-inst is-on" data-inst="bell">벨·마림바</button>
-        <button type="button" class="chip chip-inst is-on" data-inst="pad">따뜻한 패드</button>
-        <button type="button" class="chip chip-inst" data-inst="bass">딥 베이스</button>
-        <button type="button" class="chip chip-inst" data-inst="pluck">신스 플럭</button>
-      </div>
+      <div class="inst-picker" id="instChips" role="group" aria-label="랜덤 악기 선택"></div>
 
       <div class="field">
         <span class="field-label">랜덤 방식</span>

@@ -4,7 +4,7 @@
 */
 'use strict';
 
-var VERSION = 'freq-studio-v1.0.0';
+var VERSION = 'freq-studio-v1.1.0';
 var CACHE = VERSION;
 
 var PRECACHE = [

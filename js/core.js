@@ -5,7 +5,7 @@
 (function (global) {
   'use strict';
 
-  var VERSION = '1.0.0';
+  var VERSION = '1.1.0';
 
   var MIN_SLIDER_FREQ = 20;
   var MAX_SLIDER_FREQ = 2000;
@@ -77,13 +77,65 @@
     }
   };
 
-  var INSTRUMENTS = [
-    { key: 'piano', name: '피아노', emoji: '🎹' },
-    { key: 'bell', name: '벨·마림바', emoji: '🔔' },
-    { key: 'pad', name: '따뜻한 패드', emoji: '☁️' },
-    { key: 'bass', name: '딥 베이스', emoji: '🌊' },
-    { key: 'pluck', name: '신스 플럭', emoji: '✨' }
+  /* 악기 묶음: UI에서 이 순서대로 묶어 보여 준다 */
+  var INSTRUMENT_GROUPS = [
+    { key: 'healing', name: '기본·명상', sub: '피아노 · 패드 · 싱잉볼' },
+    { key: 'gugak', name: '국악', sub: '징 · 장구 · 가야금' },
+    { key: 'orchestral', name: '관현악·어쿠스틱', sub: '바이올린 · 첼로 · 색소폰' }
   ];
+
+  /* 기본으로 켜 두는 세 악기 */
+  var BASIC_INSTRUMENTS = ['piano', 'bell', 'pad'];
+
+  /*
+    악기 정의
+      group   : INSTRUMENT_GROUPS.key
+      weight  : 랜덤 연주에서 뽑힐 상대 비중
+      range   : [낮은 midi, 높은 midi]
+      sustain : 소리가 길게 이어져 겹치면 뭉개지는 악기(패드·오르간)
+  */
+  var INSTRUMENTS = [
+    /* 기본 · 명상 */
+    { key: 'piano', name: '피아노', emoji: '🎹', group: 'healing', weight: 1.0, range: [55, 88], hint: '맑은 어쿠스틱 피아노' },
+    { key: 'bell', name: '벨·마림바', emoji: '🔔', group: 'healing', weight: 0.85, range: [64, 93], hint: '은은하게 번지는 종소리' },
+    { key: 'pad', name: '따뜻한 패드', emoji: '☁️', group: 'healing', weight: 0.40, range: [48, 72], sustain: true, hint: '길게 깔리는 따뜻한 화음' },
+    { key: 'bass', name: '딥 베이스', emoji: '🌊', group: 'healing', weight: 0.50, range: [36, 52], hint: '낮게 받쳐 주는 저음' },
+    { key: 'pluck', name: '신스 플럭', emoji: '✨', group: 'healing', weight: 0.70, range: [60, 91], hint: '통통 튀는 신스 소리' },
+    { key: 'singing_bowl', name: '싱잉볼', emoji: '🕉️', group: 'healing', weight: 0.34, range: [45, 76], hint: '금속이 길게 맥동하는 명상 종' },
+    { key: 'handpan', name: '핸드팬', emoji: '🛸', group: 'healing', weight: 0.48, range: [55, 84], hint: '철제 타격의 따뜻한 공명' },
+
+    /* 국악 */
+    { key: 'jing', name: '징', emoji: '🎐', group: 'gugak', weight: 0.16, range: [33, 52], hint: '깊게 울리는 큰 놋쇠 징' },
+    { key: 'janggu', name: '장구', emoji: '🥁', group: 'gugak', weight: 0.34, range: [40, 57], hint: '북편과 채편이 번갈아' },
+    { key: 'buk', name: '북', emoji: '🪘', group: 'gugak', weight: 0.22, range: [31, 48], hint: '낮고 묵직한 북소리' },
+    { key: 'kkwaenggwari', name: '꽹과리', emoji: '⚡', group: 'gugak', weight: 0.18, range: [72, 96], hint: '쨍하고 맺히는 꽹과리' },
+    { key: 'gayageum', name: '가야금', emoji: '🪕', group: 'gugak', weight: 0.58, range: [55, 84], hint: '농현이 살아 있는 명주 줄' },
+    { key: 'daegeum', name: '대금', emoji: '🎋', group: 'gugak', weight: 0.38, range: [64, 89], hint: '바람 섞인 대나무 피리' },
+
+    /* 관현악 · 어쿠스틱 */
+    { key: 'violin', name: '바이올린', emoji: '🎻', group: 'orchestral', weight: 0.50, range: [67, 96], hint: '활로 켜는 맑은 현' },
+    { key: 'cello', name: '첼로', emoji: '🎼', group: 'orchestral', weight: 0.42, range: [36, 67], hint: '낮고 따뜻한 활소리' },
+    { key: 'saxophone', name: '색소폰', emoji: '🎷', group: 'orchestral', weight: 0.40, range: [46, 77], hint: '숨결 섞인 관악기' },
+    { key: 'flute', name: '플루트', emoji: '🎶', group: 'orchestral', weight: 0.36, range: [72, 100], hint: '가볍게 떠가는 목관' },
+    { key: 'harp', name: '하프', emoji: '🎵', group: 'orchestral', weight: 0.52, range: [55, 91], hint: '반짝이는 현의 여운' },
+    { key: 'guitar', name: '어쿠스틱 기타', emoji: '🎸', group: 'orchestral', weight: 0.55, range: [52, 84], hint: '줄과 몸통이 울리는 소리' },
+    { key: 'organ', name: '파이프 오르간', emoji: '🎹', group: 'orchestral', weight: 0.26, range: [48, 84], sustain: true, hint: '드로바가 겹쳐 쌓이는 오르간' }
+  ];
+
+  function instrumentByKey(key) {
+    for (var i = 0; i < INSTRUMENTS.length; i++) {
+      if (INSTRUMENTS[i].key === key) return INSTRUMENTS[i];
+    }
+    return null;
+  }
+
+  function instrumentsInGroup(groupKey) {
+    var out = [];
+    for (var i = 0; i < INSTRUMENTS.length; i++) {
+      if (INSTRUMENTS[i].group === groupKey) out.push(INSTRUMENTS[i]);
+    }
+    return out;
+  }
 
   /* 코드 진행: root = C 기준 반음, type = M/m */
   var PROGRESSIONS = {
@@ -371,6 +423,22 @@
       random: { on: true, mode: 'scale', scale: 'lydian', density: 58, vol: 0.55, instruments: { piano: false, bell: true, pad: true, bass: false, pluck: false } },
       drums: { pattern: 'off', bpm: 66, vol: 0.3 },
       master: 0.8, timer: 15
+    },
+    {
+      id: 'singing-bowl', emoji: '🕉️', name: '싱잉볼 명상', sub: '6.0 Hz · 싱잉볼과 핸드팬',
+      sceneSub: '6.0 Hz 세타 비트 · 깊게 맥동하는 싱잉볼과 핸드팬',
+      osc: { l: 136.1, r: 142.1, sync: false, wave: 'sine', volL: 0.4, volR: 0.4 },
+      random: { on: true, mode: 'scale', scale: 'pentatonic', density: 16, vol: 0.55, instruments: { singing_bowl: true, handpan: true, pad: true } },
+      drums: { pattern: 'ambient', bpm: 50, vol: 0.12 },
+      master: 0.8, timer: 30
+    },
+    {
+      id: 'gugak-pungnyu', emoji: '🎋', name: '국악 풍류', sub: '10.0 Hz · 가야금·대금·장구',
+      sceneSub: '10.0 Hz 알파파 · 가야금 농현과 대금, 장구 장단',
+      osc: { l: 196, r: 206, sync: false, wave: 'sine', volL: 0.4, volR: 0.4 },
+      random: { on: true, mode: 'scale', scale: 'pentatonic', density: 40, vol: 0.55, instruments: { gayageum: true, daegeum: true, janggu: true, buk: true } },
+      drums: { pattern: 'ambient', bpm: 66, vol: 0.16 },
+      master: 0.82, timer: 30
     }
   ];
 
@@ -546,6 +614,10 @@
     DRUM_INSTRUMENTS: DRUM_INSTRUMENTS,
     DRUM_PATTERNS: DRUM_PATTERNS,
     INSTRUMENTS: INSTRUMENTS,
+    INSTRUMENT_GROUPS: INSTRUMENT_GROUPS,
+    BASIC_INSTRUMENTS: BASIC_INSTRUMENTS,
+    instrumentByKey: instrumentByKey,
+    instrumentsInGroup: instrumentsInGroup,
     PROGRESSIONS: PROGRESSIONS,
     AMBIENT_PRESETS: AMBIENT_PRESETS,
     STORE_KEYS: STORE_KEYS,

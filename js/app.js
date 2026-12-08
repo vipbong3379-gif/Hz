@@ -22,6 +22,7 @@
   var keys = []; /* {midi, el} */
   var pressedKeys = {};
   var dragPointer = null;
+  var instPickerOpen = false;
 
   /* ================= 공통 유틸 ================= */
   function toast(msg) {
@@ -324,14 +325,8 @@
   }
 
   function renderRandom() {
-    var chips = $('instChips');
-    if (chips && chips.getElementsByTagName) {
-      var btns = chips.getElementsByTagName('button');
-      for (var i = 0; i < btns.length; i++) {
-        var k = btns[i].getAttribute('data-inst');
-        btns[i].classList.toggle('is-on', !!state.random.instruments[k]);
-      }
-    }
+    syncInstrumentChips($('instChips'));
+    syncInstrumentChips($('ambPick'));
     setPressed($('randomToggle'), !!state.random.on);
     var modeGroup = $('randomModeGroup');
     if (modeGroup && modeGroup.getElementsByTagName) {
@@ -381,6 +376,118 @@
     return key;
   }
 
+  /* ================= 악기 고르기 (분류별 칩) ================= */
+  function instChip(key, compact) {
+    var inst = Core.instrumentByKey(key) || { key: key, name: key };
+    var b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'chip chip-inst' + (compact ? ' chip-compact' : '');
+    b.setAttribute('data-inst', key);
+    if (inst.hint) b.setAttribute('title', inst.hint);
+    b.setAttribute('aria-pressed', 'false');
+    b.textContent = inst.name;
+    return b;
+  }
+
+  function buildInstrumentPicker(container, compact) {
+    if (!container) return;
+    while (container.firstChild) container.removeChild(container.firstChild);
+
+    var quick = document.createElement('div');
+    quick.className = 'inst-quick';
+    var actions = [
+      { key: 'all', label: '전체 켜기' },
+      { key: 'basic', label: '기본 3종' },
+      { key: 'none', label: '모두 끄기' }
+    ];
+    for (var a = 0; a < actions.length; a++) {
+      var qb = document.createElement('button');
+      qb.type = 'button';
+      qb.className = 'chip chip-quick';
+      qb.setAttribute('data-quick', actions[a].key);
+      qb.textContent = actions[a].label;
+      quick.appendChild(qb);
+    }
+    container.appendChild(quick);
+
+    for (var g = 0; g < Core.INSTRUMENT_GROUPS.length; g++) {
+      var group = Core.INSTRUMENT_GROUPS[g];
+      var list = Core.instrumentsInGroup(group.key);
+      var box = document.createElement('div');
+      box.className = 'inst-group';
+
+      var head = document.createElement('button');
+      head.type = 'button';
+      head.className = 'inst-group-head';
+      head.setAttribute('data-group', group.key);
+      head.setAttribute('aria-pressed', 'false');
+      head.setAttribute('aria-label', group.name + ' 악기 모두 켜기/끄기');
+      var nm = document.createElement('span');
+      nm.className = 'inst-group-name';
+      nm.textContent = group.name;
+      var cnt = document.createElement('span');
+      cnt.className = 'inst-group-count';
+      cnt.setAttribute('data-count', group.key);
+      cnt.textContent = '0/' + list.length;
+      head.appendChild(nm);
+      head.appendChild(cnt);
+      box.appendChild(head);
+
+      var wrap = document.createElement('div');
+      wrap.className = 'chips chips-wrap';
+      for (var i = 0; i < list.length; i++) wrap.appendChild(instChip(list[i].key, compact));
+      box.appendChild(wrap);
+      container.appendChild(box);
+    }
+  }
+
+  function syncInstrumentChips(container) {
+    if (!container || !container.getElementsByTagName) return;
+    var btns = container.getElementsByTagName('button');
+    var counts = {};
+    var i;
+    for (i = 0; i < btns.length; i++) {
+      var k = btns[i].getAttribute('data-inst');
+      if (!k) continue;
+      var on = !!state.random.instruments[k];
+      btns[i].classList.toggle('is-on', on);
+      btns[i].setAttribute('aria-pressed', on ? 'true' : 'false');
+      var m = Core.instrumentByKey(k);
+      if (m) counts[m.group] = (counts[m.group] || 0) + (on ? 1 : 0);
+    }
+    for (i = 0; i < btns.length; i++) {
+      var g = btns[i].getAttribute('data-group');
+      if (!g) continue;
+      var all = Core.instrumentsInGroup(g).length;
+      var c = counts[g] || 0;
+      btns[i].classList.toggle('is-all', all > 0 && c === all);
+      btns[i].setAttribute('aria-pressed', all > 0 && c === all ? 'true' : 'false');
+    }
+    var spans = container.getElementsByTagName('span');
+    for (var s = 0; s < spans.length; s++) {
+      var cg = spans[s].getAttribute ? spans[s].getAttribute('data-count') : null;
+      if (cg) spans[s].textContent = (counts[cg] || 0) + '/' + Core.instrumentsInGroup(cg).length;
+    }
+  }
+
+  function countSelectedInstruments() {
+    var n = 0;
+    for (var i = 0; i < Core.INSTRUMENTS.length; i++) {
+      if (state.random.instruments[Core.INSTRUMENTS[i].key]) n++;
+    }
+    return n;
+  }
+
+  function setAllInstruments(kind) {
+    for (var i = 0; i < Core.INSTRUMENTS.length; i++) {
+      var k = Core.INSTRUMENTS[i].key;
+      if (kind === 'all') state.random.instruments[k] = true;
+      else if (kind === 'basic') state.random.instruments[k] = Core.BASIC_INSTRUMENTS.indexOf(k) !== -1;
+      else state.random.instruments[k] = false;
+    }
+    if (kind !== 'none') state.random.on = true;
+  }
+
   function renderMaster() {
     var v = Math.round(state.master * 100);
     var a = $('ambMaster'), s = $('masterStudio');
@@ -400,14 +507,6 @@
       desc: state.osc.sync ? '좌우 같은 ' + Core.fmtHz(state.osc.l) + ' Hz' : 'L ' + Core.fmtHz(state.osc.l) + ' · R ' + Core.fmtHz(state.osc.r) + ' Hz',
       on: state.osc.on
     });
-    for (var i = 0; i < Core.INSTRUMENTS.length; i++) {
-      var inst = Core.INSTRUMENTS[i];
-      rows.push({
-        key: 'inst:' + inst.key, icon: inst.emoji, name: inst.name,
-        desc: state.random.instruments[inst.key] ? '랜덤 연주' : '꺼짐',
-        on: !!state.random.instruments[inst.key]
-      });
-    }
     rows.push({
       key: 'drums', icon: '🥁', name: '드럼',
       desc: state.drums.pattern === 'off' ? '꺼짐' : Core.DRUM_PATTERNS[state.drums.pattern].name + ' · ' + state.drums.bpm + ' BPM',
@@ -443,6 +542,14 @@
       li.appendChild(sw);
       list.appendChild(li);
     }
+
+    var pick = $('ambPick');
+    if (pick && !pick.firstChild) buildInstrumentPicker(pick, true);
+    syncInstrumentChips(pick);
+    setHidden(pick, !instPickerOpen);
+    var toggle = $('ambInstToggle');
+    if (toggle) toggle.setAttribute('aria-expanded', instPickerOpen ? 'true' : 'false');
+    setText($('ambInstCount'), countSelectedInstruments() + '/' + Core.INSTRUMENTS.length);
   }
 
   function renderPresets() {
@@ -750,6 +857,10 @@
   }
 
   function bindLayers() {
+    on($('ambInstToggle'), 'click', function () {
+      instPickerOpen = !instPickerOpen;
+      renderLayers();
+    });
     on($('ambientLayers'), 'click', function (e) {
       var t = e.target;
       while (t && t.id !== 'ambientLayers' && !(t.getAttribute && t.getAttribute('data-layer'))) t = t.parentNode;
@@ -938,21 +1049,58 @@
     });
   }
 
-  function bindRandom() {
-    var chips = $('instChips');
-    on(chips, 'click', function (e) {
+  function bindInstrumentPicker(containerId) {
+    var box = $(containerId);
+    if (!box) return;
+    on(box, 'click', function (e) {
       var t = e.target;
-      while (t && t !== chips && !(t.getAttribute && t.getAttribute('data-inst'))) t = t.parentNode;
-      if (!t || t === chips) return;
-      var k = t.getAttribute('data-inst');
-      state.random.instruments[k] = !state.random.instruments[k];
-      if (state.random.instruments[k] && !state.random.on) state.random.on = true;
+      while (t && t !== box && !(t.getAttribute && (t.getAttribute('data-inst') || t.getAttribute('data-quick') || t.getAttribute('data-group')))) t = t.parentNode;
+      if (!t || t === box) return;
+      var quick = t.getAttribute('data-quick');
+      var group = t.getAttribute('data-group');
+      var key = t.getAttribute('data-inst');
+      var previewKey = null;
+
+      if (quick) {
+        setAllInstruments(quick);
+        if (quick !== 'none') {
+          var first = Core.BASIC_INSTRUMENTS;
+          previewKey = quick === 'basic' ? first[0] : Core.INSTRUMENTS[0].key;
+        }
+      } else if (group) {
+        var list = Core.instrumentsInGroup(group);
+        var everyOn = list.length > 0;
+        var i;
+        for (i = 0; i < list.length; i++) {
+          if (!state.random.instruments[list[i].key]) everyOn = false;
+        }
+        for (i = 0; i < list.length; i++) state.random.instruments[list[i].key] = !everyOn;
+        if (!everyOn) {
+          state.random.on = true;
+          previewKey = list.length ? list[0].key : null;
+        }
+      } else if (key) {
+        state.random.instruments[key] = !state.random.instruments[key];
+        if (state.random.instruments[key]) {
+          if (!state.random.on) state.random.on = true;
+          previewKey = key;
+        }
+      }
+
+      /* 켜는 악기는 바로 한 음 들려 준다 */
+      if (previewKey && global.FreqRandom && global.FreqAudio.available()) {
+        try { global.FreqRandom.preview(previewKey); } catch (err) { /* 무시 */ }
+      }
+
       renderRandom();
       renderLayers();
       applyAudio();
       queueSave();
     });
+  }
 
+  function bindRandom() {
+    setPressed($('randomToggle'), !!state.random.on);
     on($('randomToggle'), 'click', function () {
       state.random.on = !state.random.on;
       renderRandom();
@@ -1378,12 +1526,15 @@
     bindPiano();
     bindDrums();
     bindRandom();
+    bindInstrumentPicker('instChips');
+    bindInstrumentPicker('ambPick');
     bindSheet();
     bindKeyboardShortcuts();
     bindAudioUnlock();
 
     buildKeyboard();
     buildSeq();
+    buildInstrumentPicker($('instChips'), false);
 
     try {
       var q = (typeof location !== 'undefined' && location.search) ? location.search : '';
